@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diasporal Global - Investment Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#10b981',
+                        secondary: '#059669'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            font-weight: 400 !important;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .game-card {
+            transition: transform 0.2s;
+        }
+        .game-card:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900">
+    <!-- Navigation -->
+    <nav class="bg-white dark:bg-gray-800 shadow-sm" id="mainNav">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center cursor-pointer" onclick="navigateTo('home')">
+                    <span class="text-xl text-primary">💰 Diasporal Global</span>
+                </div>
+                <div id="navButtons">
+                    <!-- Dynamic navigation buttons -->
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="mainContent" class="min-h-screen pb-12">
+        <!-- Content will be loaded dynamically -->
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="text-center space-y-4">
+                <div class="bg-green-50 dark:bg-green-900 rounded-lg p-6 max-w-3xl mx-auto mb-6">
+                    <h3 class="text-xl text-gray-800 dark:text-gray-200 mb-3">🛡️ Official & Legitimate Platform</h3>
+                    <p class="text-gray-700 dark:text-gray-300 mb-2">
+                        Diasporal Global is an officially registered and legitimate investment platform in Cameroon & Nigeria.
+                    </p>
+                    <p class="text-gray-700 dark:text-gray-300 mb-2">
+                        <strong>Platform Guarantee:</strong> We are committed to serving our investors for the next 10 years (2024-2034).
+                    </p>
+                    <p class="text-gray-600 dark:text-gray-400 text-sm">
+                        This is NOT a scam. Your investments are secure and your earnings are guaranteed.
+                    </p>
+                </div>
+
+                <div class="text-gray-600 dark:text-gray-400 text-sm">
+                    <p>Investment Platform for Cameroon & Nigeria</p>
+                    <p>Secure • Reliable • Transparent</p>
+                    <p class="text-primary mt-2">🌐 www.casanova-invest.com</p>
+                </div>
+
+                <div class="text-gray-500 dark:text-gray-500 text-sm">
+                    <p>&copy; 2024 Diasporal Global. All rights reserved.</p>
+                    <p>Established 2024 - Committed to 2034</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Dark mode support
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+
+        // Global state management
+        const STATE = {
+            currentUser: null,
+            currentPage: 'home'
+        };
+
+        // VIP Levels
+        const PLANS = [
+            { name: 'VIP Bronze', amount: 5000, daily: 1000, days: 30, icon: '🥉' },
+            { name: 'VIP Silver', amount: 10000, daily: 2000, days: 30, icon: '🥈' },
+            { name: 'VIP Gold', amount: 20000, daily: 4000, days: 30, icon: '🥇' },
+            { name: 'VIP Platinum', amount: 50000, daily: 10000, days: 30, icon: '💎' },
+            { name: 'VIP Diamond', amount: 100000, daily: 20000, days: 30, icon: '💍' },
+            { name: 'VIP Elite', amount: 200000, daily: 40000, days: 30, icon: '👑' },
+            { name: 'VIP Royal', amount: 300000, daily: 60000, days: 30, icon: '⭐' },
+            { name: 'VIP Legend', amount: 500000, daily: 100000, days: 30, icon: '🏆' }
+        ];
+
+        const PAYMENT_NUMBER = '653956077';
+        const REFERRAL_BONUS = 12000;
+        const WELCOME_BONUS = 5000;
+        const DAILY_BONUS = 500;
+        const GAME_BET_AMOUNT = 1000;
+        const MIN_WITHDRAWAL = 30000;
+        const MIN_INVESTMENT_FOR_WITHDRAWAL = 50000;
+        const WITHDRAWAL_DAYS = [1, 2, 3, 4, 5, 6]; // Monday to Saturday (Sunday = 0, Monday = 1, ..., Saturday = 6)
+        const WITHDRAWAL_HOURS = { start: 7, end: 9 };
+
+        // In-memory storage
+        const STORAGE = {
+            users: {}
+        };
+
+        // Utility functions
+        function generateReferralCode() {
+            return 'REF' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        }
+
+        function canClaimDailyBonus(user) {
+            if (!user.lastDailyBonus) return true;
+            const lastClaim = new Date(user.lastDailyBonus);
+            const now = new Date();
+            const diffTime = Math.abs(now - lastClaim);
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays >= 1;
+        }
+
+        function claimDailyBonus() {
+            const user = STATE.currentUser;
+            if (!canClaimDailyBonus(user)) {
+                showAlert('❌ Daily bonus already claimed today! Come back tomorrow.');
+                return;
+            }
+
+            user.dailyBonusEarnings = (user.dailyBonusEarnings || 0) + DAILY_BONUS;
+            user.lastDailyBonus = new Date().toISOString();
+            updateUser(user.phone, user);
+            STATE.currentUser = user;
+
+            showAlert(`🎉 Success! You've claimed your daily bonus of ${formatCurrency(DAILY_BONUS)}!\n\nCome back tomorrow for more!`, () => {
+                navigateTo('dashboard');
+            });
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('fr-CM', {
+                style: 'currency',
+                currency: 'XAF',
+                minimumFractionDigits: 0
+            }).format(amount);
+        }
+
+        function isWithdrawalTime() {
+            const now = new Date();
+            const day = now.getDay();
+            const hour = now.getHours();
+            return WITHDRAWAL_DAYS.includes(day) &&
+                   hour >= WITHDRAWAL_HOURS.start &&
+                   hour < WITHDRAWAL_HOURS.end;
+        }
+
+        function hasActiveInvestment(user) {
+            return user.investments && user.investments.some(inv => inv.status === 'active' || inv.status === 'pending');
+        }
+
+        function hasMinimumInvestment(user) {
+            if (!user.investments) return false;
+            return user.investments.some(inv =>
+                (inv.status === 'active' || inv.status === 'pending') &&
+                inv.amount >= MIN_INVESTMENT_FOR_WITHDRAWAL
+            );
+        }
+
+        // Storage functions
+        function saveUser(user) {
+            STORAGE.users[user.phone] = user;
+        }
+
+        function getUser(phone) {
+            return STORAGE.users[phone];
+        }
+
+        function getAllUsers() {
+            return STORAGE.users;
+        }
+
+        function updateUser(phone, updates) {
+            const user = getUser(phone);
+            if (user) {
+                Object.assign(user, updates);
+                saveUser(user);
+                if (STATE.currentUser && STATE.currentUser.phone === phone) {
+                    STATE.currentUser = user;
+                }
+            }
+        }
+
+        // Calculate daily earnings
+        function calculateEarnings(user) {
+            if (!user.investments || user.investments.length === 0) return 0;
+
+            const now = new Date();
+            let totalEarnings = 0;
+
+            user.investments.forEach(investment => {
+                if (investment.status !== 'active') return;
+
+                const startDate = new Date(investment.startDate);
+                const daysPassed = Math.floor((now - startDate) / (1000 * 60 * 60 * 24));
+                const plan = PLANS.find(p => p.amount === investment.amount);
+
+                if (plan && daysPassed < plan.days) {
+                    totalEarnings += plan.daily * daysPassed;
+                } else if (plan) {
+                    totalEarnings += plan.daily * plan.days;
+                    investment.status = 'completed';
+                }
+            });
+
+            return totalEarnings;
+        }
+
+        // Get invite link for current user
+        function getInviteLink() {
+            const user = STATE.currentUser;
+            if (!user) return '';
+
+            const protocol = window.location.protocol;
+            const host = window.location.host;
+            const pathname = window.location.pathname;
+
+            // Create link with www. prefix
+            let domain = host.replace(/^www\./, '');
+            const inviteURL = `${protocol}//www.${domain}${pathname}?ref=${user.referralCode}`;
+
+            return inviteURL;
+        }
+
+        // Copy invite link to clipboard
+        function copyInviteLink() {
+            const inviteLink = getInviteLink();
+
+            // Try modern clipboard API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(inviteLink).then(() => {
+                    showAlert('✅ Invite link copied successfully! Share it with your friends to earn ' + formatCurrency(REFERRAL_BONUS) + ' per referral.');
+                }).catch(() => {
+                    fallbackCopy(inviteLink);
+                });
+            } else {
+                fallbackCopy(inviteLink);
+            }
+        }
+
+        // Fallback copy method
+        function fallbackCopy(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-999999px';
+            textArea.style.top = '0';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showAlert('✅ Invite link copied successfully! Share it with your friends.');
+                } else {
+                    showAlert('Copy this link manually:\n\n' + text);
+                }
+            } catch (err) {
+                showAlert('Copy this link manually:\n\n' + text);
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        // Share invite link
+        function shareInviteLink() {
+            const inviteLink = getInviteLink();
+            const message = `Join Diasporal Global and start earning daily! Get ${formatCurrency(WELCOME_BONUS)} welcome bonus when you register. Use my invite link: ${inviteLink}`;
+
+            // Try Web Share API
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Join InvestCM',
+                    text: message,
+                    url: inviteLink
+                }).catch(() => {
+                    // If sharing fails, just copy
+                    copyInviteLink();
+                });
+            } else {
+                // Fallback to copy
+                copyInviteLink();
+            }
+        }
+
+        // Navigation
+        function updateNav() {
+            const navButtons = document.getElementById('navButtons');
+            if (STATE.currentUser) {
+                navButtons.innerHTML = `
+                    <div class="flex items-center space-x-2 sm:space-x-4 text-sm sm:text-base">
+                        <button onclick="navigateTo('dashboard')" class="text-gray-700 dark:text-gray-300 hover:text-primary transition-all duration-200 hover:scale-110 font-semibold">
+                            Dashboard
+                        </button>
+                        <button onclick="navigateTo('invest')" class="text-gray-700 dark:text-gray-300 hover:text-primary transition-all duration-200 hover:scale-110 font-semibold">
+                            Invest
+                        </button>
+                        <button onclick="navigateTo('withdraw')" class="text-gray-700 dark:text-gray-300 hover:text-primary transition-all duration-200 hover:scale-110 font-semibold">
+                            Withdraw
+                        </button>
+                        <button onclick="navigateTo('crypto')" class="text-gray-700 dark:text-gray-300 hover:text-primary transition-all duration-200 hover:scale-110 font-semibold">
+                            Crypto
+                        </button>
+                        <button onclick="navigateTo('cashflow')" class="text-gray-700 dark:text-gray-300 hover:text-primary transition-all duration-200 hover:scale-110 font-semibold">
+                            Cash Flow
+                        </button>
+                        <button onclick="navigateTo('support')" class="text-gray-700 dark:text-gray-300 hover:text-primary transition-all duration-200 hover:scale-110 font-semibold">
+                            Support
+                        </button>
+                        <button onclick="logout()" class="text-red-600 dark:text-red-400 hover:text-red-700 transition-all duration-200 hover:scale-110 font-semibold">
+                            Logout
+                        </button>
+                    </div>
+                `;
+            } else {
+                navButtons.innerHTML = `
+                    <div class="flex items-center space-x-2 sm:space-x-4 text-sm sm:text-base">
+                        <button onclick="navigateTo('login')" class="text-gray-700 dark:text-gray-300 hover:text-primary transition-all duration-200 hover:scale-110 font-semibold">
+                            Login
+                        </button>
+                        <button onclick="navigateTo('register')" class="px-3 py-2 sm:px-4 sm:py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-all duration-300 hover:scale-110 hover:shadow-lg active:scale-95 font-bold">
+                            Register
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function logout() {
+            STATE.currentUser = null;
+            navigateTo('home');
+        }
+
+        function navigateTo(page, planIndex) {
+            STATE.currentPage = page;
+            updateNav();
+            window.scrollTo(0, 0);
+
+            switch(page) {
+                case 'home':
+                    renderHome();
+                    break;
+                case 'register':
+                    renderRegister();
+                    break;
+                case 'login':
+                    renderLogin();
+                    break;
+                case 'dashboard':
+                    if (STATE.currentUser) renderDashboard();
+                    else navigateTo('login');
+                    break;
+                case 'invest':
+                    if (STATE.currentUser) renderInvest(planIndex);
+                    else navigateTo('login');
+                    break;
+                case 'withdraw':
+                    if (STATE.currentUser) renderWithdraw();
+                    else navigateTo('login');
+                    break;
+                case 'support':
+                    if (STATE.currentUser) renderSupport();
+                    else navigateTo('login');
+                    break;
+                case 'crypto':
+                    if (STATE.currentUser) renderCrypto();
+                    else navigateTo('login');
+                    break;
+                case 'cashflow':
+                    if (STATE.currentUser) renderCashFlow();
+                    else navigateTo('login');
+                    break;
+            }
+        }
+
+        // Get referral code from URL
+        function getRefCodeFromURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('ref') || '';
+        }
+
+        // Page renders
+        function renderHome() {
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <div class="gradient-bg text-white py-20">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                        <h1 class="text-4xl sm:text-5xl mb-6">Welcome to Diasporal Global</h1>
+                        <p class="text-xl sm:text-2xl mb-4">Grow Your Money Daily - Trusted Investment Platform for Cameroon & Nigeria</p>
+                        <p class="text-lg sm:text-xl mb-8">Get ${formatCurrency(WELCOME_BONUS)} Welcome Bonus + Daily Profits!</p>
+                        <button onclick="navigateTo('register')" class="px-8 py-3 bg-white text-primary rounded-lg hover:bg-gray-100 text-lg transition-all duration-300 hover:scale-110 hover:shadow-2xl active:scale-95 font-bold">
+                            Get Started Now
+                        </button>
+                    </div>
+                </div>
+
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                    <h2 class="text-3xl text-center mb-4 text-gray-800 dark:text-gray-200">VIP Investment Levels</h2>
+                    <p class="text-center text-gray-600 dark:text-gray-400 mb-12">Click on any VIP level to start investing</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-5xl mx-auto">
+                        ${PLANS.map((plan, index) => `
+                            <div onclick="${STATE.currentUser ? `navigateTo('invest', ${index})` : `navigateTo('register')`}" class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 border-2 border-primary cursor-pointer hover:shadow-2xl transition-all duration-300 transform hover:scale-105 hover:border-green-500 hover:-translate-y-1 active:scale-95">
+                                <div class="flex flex-col h-full">
+                                    <div class="text-center mb-4">
+                                        <div class="text-5xl mb-3 animate-pulse">${plan.icon}</div>
+                                        <div class="inline-block bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-full text-sm mb-3 font-bold">
+                                            ${plan.name}
+                                        </div>
+                                        <div class="text-3xl sm:text-4xl text-primary mb-2 font-bold">${formatCurrency(plan.amount)}</div>
+                                        <div class="text-sm text-gray-500 dark:text-gray-500">One-time Investment</div>
+                                    </div>
+
+                                    <div class="flex-1 space-y-3">
+                                        <div class="bg-green-50 dark:bg-green-900 rounded-lg p-4">
+                                            <div class="flex justify-between items-center">
+                                                <span class="text-gray-600 dark:text-gray-400 text-sm">Daily Profit</span>
+                                                <span class="text-xl text-green-600 dark:text-green-400">${formatCurrency(plan.daily)}</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
+                                            <div class="flex justify-between items-center">
+                                                <span class="text-gray-600 dark:text-gray-400 text-sm">Duration</span>
+                                                <span class="text-lg text-gray-800 dark:text-gray-200">${plan.days} Days</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-yellow-50 dark:bg-yellow-900 rounded-lg p-4">
+                                            <div class="flex justify-between items-center">
+                                                <span class="text-gray-600 dark:text-gray-400 text-sm">Total Return</span>
+                                                <span class="text-xl text-yellow-600 dark:text-yellow-400">${formatCurrency(plan.daily * plan.days)}</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="text-center pt-2">
+                                            <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">ROI</div>
+                                            <div class="text-2xl text-primary">${Math.round((plan.daily * plan.days / plan.amount) * 100)}%</div>
+                                        </div>
+                                    </div>
+
+                                    <button class="w-full mt-4 px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-base shadow-lg transition-all duration-300 hover:shadow-2xl hover:scale-105 active:scale-95 font-bold">
+                                        ${STATE.currentUser ? '💰 Invest Now' : '📝 Register to Invest'}
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="mt-16 bg-blue-50 dark:bg-blue-900 rounded-lg p-8">
+                        <h3 class="text-2xl text-center mb-8 text-gray-800 dark:text-gray-200">Why Choose Us?</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <div class="text-center">
+                                <div class="text-4xl mb-4">🎉</div>
+                                <h4 class="text-xl mb-2 text-gray-800 dark:text-gray-200">Welcome Bonus</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Get ${formatCurrency(WELCOME_BONUS)} when you register</p>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-4xl mb-4">🎁</div>
+                                <h4 class="text-xl mb-2 text-gray-800 dark:text-gray-200">Referral Bonus</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Earn ${formatCurrency(REFERRAL_BONUS)} for each friend you refer</p>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-4xl mb-4">💰</div>
+                                <h4 class="text-xl mb-2 text-gray-800 dark:text-gray-200">Daily Earnings</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Receive your profits daily for 30 days</p>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-4xl mb-4">🇨🇲🇳🇬</div>
+                                <h4 class="text-xl mb-2 text-gray-800 dark:text-gray-200">Cameroon & Nigeria</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Open to investors from both countries</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Referral Stats Section (for logged in users) -->
+                    ${STATE.currentUser ? `
+                        <div class="mt-16 bg-gradient-to-r from-green-500 to-green-600 rounded-xl shadow-xl p-8 text-white">
+                            <h3 class="text-2xl text-center mb-6">👥 Your Referral Stats</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                                <div class="bg-white bg-opacity-20 rounded-lg p-6 text-center">
+                                    <div class="text-4xl mb-2">${STATE.currentUser.referralCount || 0}</div>
+                                    <div class="text-sm opacity-90">People Invited</div>
+                                </div>
+                                <div class="bg-white bg-opacity-20 rounded-lg p-6 text-center">
+                                    <div class="text-4xl mb-2">${formatCurrency((STATE.currentUser.referralCount || 0) * REFERRAL_BONUS)}</div>
+                                    <div class="text-sm opacity-90">Total Earned from Referrals</div>
+                                </div>
+                                <div class="bg-white bg-opacity-20 rounded-lg p-6 text-center">
+                                    <div class="text-4xl mb-2">${formatCurrency(REFERRAL_BONUS)}</div>
+                                    <div class="text-sm opacity-90">Per Referral</div>
+                                </div>
+                            </div>
+                            <div class="text-center mt-6">
+                                <button onclick="navigateTo('dashboard')" class="px-6 py-3 bg-white text-green-600 rounded-lg hover:bg-gray-100 text-base shadow-lg">
+                                    📲 Get Your Invite Link
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Active Users Section -->
+                    <div class="mt-16 bg-white dark:bg-gray-800 rounded-lg p-8 shadow-lg">
+                        <h3 class="text-2xl text-center mb-6 text-gray-800 dark:text-gray-200">🔥 Active Members</h3>
+                        <p class="text-center text-gray-600 dark:text-gray-400 mb-8">Join thousands of satisfied investors earning daily!</p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-800 dark:text-gray-200">Emmanuel K.</p>
+                                        <p class="text-sm text-gray-600 dark:text-gray-400">Douala, Cameroon</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-green-600 dark:text-green-400 text-sm">Active</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">Plan: 100K</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-800 dark:text-gray-200">Chidinma O.</p>
+                                        <p class="text-sm text-gray-600 dark:text-gray-400">Lagos, Nigeria</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-green-600 dark:text-green-400 text-sm">Active</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">Plan: 200K</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-800 dark:text-gray-200">Marie T.</p>
+                                        <p class="text-sm text-gray-600 dark:text-gray-400">Yaoundé, Cameroon</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-green-600 dark:text-green-400 text-sm">Active</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">Plan: 50K</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-800 dark:text-gray-200">Adebayo M.</p>
+                                        <p class="text-sm text-gray-600 dark:text-gray-400">Abuja, Nigeria</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-green-600 dark:text-green-400 text-sm">Active</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">Plan: 500K</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-800 dark:text-gray-200">Samuel N.</p>
+                                        <p class="text-sm text-gray-600 dark:text-gray-400">Bamenda, Cameroon</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-green-600 dark:text-green-400 text-sm">Active</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">Plan: 300K</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-800 dark:text-gray-200">Fatima A.</p>
+                                        <p class="text-sm text-gray-600 dark:text-gray-400">Port Harcourt, Nigeria</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-green-600 dark:text-green-400 text-sm">Active</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">Plan: 100K</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 text-center">
+                            <p class="text-2xl text-primary mb-2">2,847+ Active Investors</p>
+                            <p class="text-gray-600 dark:text-gray-400">Join our growing community today!</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-12 bg-white dark:bg-gray-800 rounded-lg p-8 shadow-lg">
+                        <h3 class="text-2xl text-center mb-6 text-gray-800 dark:text-gray-200">Withdrawal Schedule</h3>
+                        <p class="text-center text-lg text-gray-600 dark:text-gray-400">
+                            Withdrawals available: <span class="text-primary">Monday to Saturday</span><br>
+                            Time: <span class="text-primary">7:00 AM - 9:00 AM</span><br>
+                            Minimum: <span class="text-primary">${formatCurrency(MIN_WITHDRAWAL)}</span>
+                        </p>
+                    </div>
+
+                    <div class="mt-12 text-center">
+                        <button onclick="navigateTo('register')" class="px-8 py-4 bg-primary text-white rounded-lg hover:bg-secondary text-lg">
+                            Join Now & Get ${formatCurrency(WELCOME_BONUS)} Free
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRegister() {
+            const content = document.getElementById('mainContent');
+            const refCode = getRefCodeFromURL();
+
+            content.innerHTML = `
+                <div class="max-w-md mx-auto px-4 py-12">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+                        <h2 class="text-3xl text-center mb-2 text-gray-800 dark:text-gray-200">Register</h2>
+                        <p class="text-center text-green-600 dark:text-green-400 mb-8">Get ${formatCurrency(WELCOME_BONUS)} Welcome Bonus!</p>
+
+                        ${refCode ? `
+                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4 mb-6 text-center">
+                                <p class="text-gray-700 dark:text-gray-300">🎁 You're joining through a referral!</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Code: ${refCode}</p>
+                            </div>
+                        ` : ''}
+
+                        <form onsubmit="handleRegister(event)" class="space-y-6">
+                            <div>
+                                <label class="block text-gray-700 dark:text-gray-300 mb-2">Full Name</label>
+                                <input type="text" id="regName" required
+                                    class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200">
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-700 dark:text-gray-300 mb-2">Phone Number</label>
+                                <input type="tel" id="regPhone" required pattern="[0-9]{9}" placeholder="6XXXXXXXX"
+                                    class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200">
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Enter 9-digit phone number</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-700 dark:text-gray-300 mb-2">Referral Code (Optional)</label>
+                                <input type="text" id="regRefCode" value="${refCode}" placeholder="Enter referral code"
+                                    class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200">
+                            </div>
+
+                            <button type="submit" class="w-full px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary text-base">
+                                Register & Get Bonus
+                            </button>
+                        </form>
+
+                        <p class="text-center mt-6 text-gray-600 dark:text-gray-400">
+                            Already have an account?
+                            <button onclick="navigateTo('login')" class="text-primary hover:underline">Login</button>
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderLogin() {
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <div class="max-w-md mx-auto px-4 py-12">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+                        <h2 class="text-3xl text-center mb-8 text-gray-800 dark:text-gray-200">Login</h2>
+
+                        <form onsubmit="handleLogin(event)" class="space-y-6">
+                            <div>
+                                <label class="block text-gray-700 dark:text-gray-300 mb-2">Phone Number</label>
+                                <input type="tel" id="loginPhone" required pattern="[0-9]{9}" placeholder="6XXXXXXXX"
+                                    class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200">
+                            </div>
+
+                            <button type="submit" class="w-full px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary text-base">
+                                Login
+                            </button>
+                        </form>
+
+                        <p class="text-center mt-6 text-gray-600 dark:text-gray-400">
+                            Don't have an account?
+                            <button onclick="navigateTo('register')" class="text-primary hover:underline">Register</button>
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDashboard() {
+            const user = STATE.currentUser;
+            const earnings = calculateEarnings(user);
+            const totalBalance = earnings + (user.welcomeBonus || 0) + (user.dailyBonusEarnings || 0) + (user.gameWinnings || 0) + (user.referralEarnings || 0) - (user.totalWithdrawn || 0);
+            const inviteLink = getInviteLink();
+            const canClaim = canClaimDailyBonus(user);
+
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+                    <!-- Profile Section -->
+                    <div class="bg-gradient-to-r from-green-600 to-green-800 rounded-xl shadow-2xl p-6 mb-8 text-white">
+                        <div class="flex flex-col sm:flex-row items-center gap-6">
+                            <div class="relative">
+                                <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-white p-1 shadow-xl">
+                                    <div class="w-full h-full rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-4xl sm:text-5xl">
+                                        ${user.name.charAt(0).toUpperCase()}
+                                    </div>
+                                </div>
+                                <div class="absolute -bottom-1 -right-1 bg-green-400 rounded-full p-1">
+                                    <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="text-center sm:text-left flex-1">
+                                <h1 class="text-2xl sm:text-3xl font-bold mb-2">${user.name}</h1>
+                                <p class="text-green-200 mb-2">📱 ${user.phone}</p>
+                                <p class="text-green-200 text-sm mb-3">Member since ${new Date().toLocaleDateString()}</p>
+                                <div class="flex flex-wrap gap-2 justify-center sm:justify-start">
+                                    <span class="px-3 py-1 bg-white bg-opacity-20 rounded-full text-xs font-semibold">✅ Verified</span>
+                                    <span class="px-3 py-1 bg-white bg-opacity-20 rounded-full text-xs font-semibold">🛡️ Trusted</span>
+                                    <span class="px-3 py-1 bg-white bg-opacity-20 rounded-full text-xs font-semibold">🌟 Active Investor</span>
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-sm text-green-200 mb-1">Your Referral Code</div>
+                                <div class="bg-white bg-opacity-20 rounded-lg px-4 py-2 font-mono text-lg font-bold">${user.referralCode}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trust Badges -->
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 mb-8">
+                        <div class="flex flex-wrap justify-center gap-4 sm:gap-8 text-center">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🔒</span>
+                                <span class="text-sm text-gray-600 dark:text-gray-400 font-semibold">SSL Secured</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">✅</span>
+                                <span class="text-sm text-gray-600 dark:text-gray-400 font-semibold">Verified Platform</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🏆</span>
+                                <span class="text-sm text-gray-600 dark:text-gray-400 font-semibold">Trusted by 5000+ Users</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">💯</span>
+                                <span class="text-sm text-gray-600 dark:text-gray-400 font-semibold">100% Legit</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Balance Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 sm:p-6 transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1">
+                            <div class="text-gray-600 dark:text-gray-400 mb-2 text-sm">💰 Total Balance</div>
+                            <div class="text-2xl sm:text-3xl text-primary font-bold">${formatCurrency(totalBalance)}</div>
+                        </div>
+
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 sm:p-6 transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1">
+                            <div class="text-gray-600 dark:text-gray-400 mb-2 text-sm">🎉 Welcome Bonus</div>
+                            <div class="text-2xl sm:text-3xl text-yellow-600 dark:text-yellow-400 font-bold">${formatCurrency(user.welcomeBonus || 0)}</div>
+                        </div>
+
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 sm:p-6 transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1">
+                            <div class="text-gray-600 dark:text-gray-400 mb-2 text-sm">📈 Investment Earnings</div>
+                            <div class="text-2xl sm:text-3xl text-green-600 dark:text-green-400 font-bold">${formatCurrency(earnings)}</div>
+                        </div>
+
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 sm:p-6 transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:-translate-y-1">
+                            <div class="text-gray-600 dark:text-gray-400 mb-2 text-sm">👥 Referral Earnings</div>
+                            <div class="text-2xl sm:text-3xl text-blue-600 dark:text-blue-400 font-bold">${formatCurrency(user.referralEarnings || 0)}</div>
+                        </div>
+                    </div>
+
+                    <!-- Daily Bonus Section -->
+                    <div class="bg-gradient-to-r from-green-500 to-green-700 rounded-lg shadow-lg p-6 mb-8 text-white">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <h3 class="text-xl sm:text-2xl mb-2">🎁 Daily Bonus</h3>
+                                <p class="mb-2">Claim ${formatCurrency(DAILY_BONUS)} every day!</p>
+                                <p class="text-sm opacity-90">Total Daily Bonus Earned: ${formatCurrency(user.dailyBonusEarnings || 0)}</p>
+                            </div>
+                            <div>
+                                ${canClaim ? `
+                                    <button onclick="claimDailyBonus()" class="px-6 py-3 bg-white text-green-600 rounded-lg hover:bg-gray-100 text-base shadow-lg">
+                                        Claim Now
+                                    </button>
+                                ` : `
+                                    <div class="text-center bg-white bg-opacity-20 rounded-lg p-4">
+                                        <p class="text-sm mb-1">Already Claimed</p>
+                                        <p class="text-xs opacity-75">Come back tomorrow!</p>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Referral Section -->
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-700 rounded-lg shadow-lg p-6 mb-8 text-white">
+                        <h3 class="text-xl sm:text-2xl mb-4">📲 Invite Friends & Earn ${formatCurrency(REFERRAL_BONUS)}</h3>
+                        <p class="mb-4">Share your invite link with friends and earn ${formatCurrency(REFERRAL_BONUS)} for each person who registers!</p>
+                        <div class="bg-white bg-opacity-20 rounded-lg p-4 mb-4">
+                            <div class="text-sm mb-2">Your Referral Code:</div>
+                            <div class="text-xl sm:text-2xl mb-3 select-all">${user.referralCode}</div>
+                            <div class="text-sm mb-2">Your Invite Link:</div>
+                            <div class="bg-white bg-opacity-30 rounded px-3 py-2 mb-3 text-sm break-all select-all" id="inviteLinkDisplay">${inviteLink}</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button onclick="copyInviteLink()" class="px-4 py-2 bg-white text-primary rounded-lg hover:bg-gray-100 text-base">
+                                    📋 Copy Link
+                                </button>
+                                <button onclick="shareInviteLink()" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 text-base">
+                                    📤 Share Link
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-sm">Total Referrals: ${user.referralCount || 0} • Total Earned: ${formatCurrency((user.referralCount || 0) * REFERRAL_BONUS)}</div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                        <button onclick="navigateTo('invest')" class="px-6 py-4 bg-primary text-white rounded-lg hover:bg-secondary text-lg shadow-lg transition-all duration-300 hover:scale-110 hover:shadow-2xl active:scale-95 font-bold">
+                            💰 Make Investment
+                        </button>
+                        <button onclick="navigateTo('withdraw')" class="px-6 py-4 bg-green-600 text-white rounded-lg hover:bg-green-700 text-lg shadow-lg transition-all duration-300 hover:scale-110 hover:shadow-2xl active:scale-95 font-bold">
+                            💵 Withdraw Funds
+                        </button>
+                        <button onclick="navigateTo('cashflow')" class="px-6 py-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-lg shadow-lg transition-all duration-300 hover:scale-110 hover:shadow-2xl active:scale-95 font-bold">
+                            📊 Cash Flow
+                        </button>
+                    </div>
+
+                    <!-- Active VIP Investments -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+                        <h3 class="text-xl sm:text-2xl mb-4 text-gray-800 dark:text-gray-200">Active VIP Investments</h3>
+                        ${user.investments && user.investments.length > 0 ? `
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead>
+                                        <tr class="border-b border-gray-200 dark:border-gray-700">
+                                            <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 text-sm sm:text-base">VIP Level</th>
+                                            <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 text-sm sm:text-base">Amount</th>
+                                            <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 text-sm sm:text-base">Daily</th>
+                                            <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 text-sm sm:text-base">Start Date</th>
+                                            <th class="text-left py-3 px-4 text-gray-700 dark:text-gray-300 text-sm sm:text-base">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${user.investments.map(inv => {
+                                            const plan = PLANS.find(p => p.amount === inv.amount);
+                                            return `
+                                                <tr class="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                                                    <td class="py-3 px-4 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
+                                                        <span class="text-2xl mr-2">${plan?.icon || '💎'}</span>
+                                                        <span class="font-semibold">${plan?.name || 'VIP'}</span>
+                                                    </td>
+                                                    <td class="py-3 px-4 text-gray-800 dark:text-gray-200 text-sm sm:text-base font-bold">${formatCurrency(inv.amount)}</td>
+                                                    <td class="py-3 px-4 text-green-600 dark:text-green-400 text-sm sm:text-base font-bold">${formatCurrency(plan?.daily || 0)}</td>
+                                                    <td class="py-3 px-4 text-gray-800 dark:text-gray-200 text-sm sm:text-base">${new Date(inv.startDate).toLocaleDateString()}</td>
+                                                    <td class="py-3 px-4">
+                                                        <span class="px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${
+                                                            inv.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                                            inv.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                                                            'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                                                        }">
+                                                            ${inv.status}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ` : `
+                            <p class="text-gray-600 dark:text-gray-400 text-center py-8">No active VIP investments yet. Start investing to earn daily profits!</p>
+                            <div class="text-center">
+                                <button onclick="navigateTo('invest')" class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary text-base transition-all hover:scale-105">
+                                    Start Investing
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderInvest(selectedPlanIndex) {
+            const selectedPlan = selectedPlanIndex !== undefined ? PLANS[selectedPlanIndex] : null;
+
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <div class="max-w-4xl mx-auto px-4 py-8">
+                    <h1 class="text-2xl sm:text-3xl mb-8 text-gray-800 dark:text-gray-200">💰 MTN Mobile Money Payment</h1>
+
+                    ${selectedPlan ? `
+                        <div class="bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl shadow-xl p-6 mb-8">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-4xl">${selectedPlan.icon}</span>
+                                    <h3 class="text-xl sm:text-2xl font-bold">${selectedPlan.name}</h3>
+                                </div>
+                                <button onclick="navigateTo('invest')" class="px-4 py-2 bg-white bg-opacity-20 rounded-lg hover:bg-opacity-30 text-sm transition-all hover:scale-105">
+                                    Change VIP
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-white bg-opacity-10 rounded-lg p-4">
+                                <div>
+                                    <p class="text-xs opacity-75 mb-1">Amount</p>
+                                    <p class="text-xl sm:text-2xl">${formatCurrency(selectedPlan.amount)}</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs opacity-75 mb-1">Daily Profit</p>
+                                    <p class="text-xl sm:text-2xl">${formatCurrency(selectedPlan.daily)}</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs opacity-75 mb-1">Duration</p>
+                                    <p class="text-xl sm:text-2xl">${selectedPlan.days} Days</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs opacity-75 mb-1">Total Return</p>
+                                    <p class="text-xl sm:text-2xl">${formatCurrency(selectedPlan.daily * selectedPlan.days)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="bg-yellow-50 dark:bg-yellow-900 rounded-lg p-6 mb-8 text-center">
+                            <p class="text-gray-800 dark:text-gray-200 mb-4">Please select a VIP level first</p>
+                            <button onclick="navigateTo('home')" class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary transition-all hover:scale-105">
+                                View VIP Levels
+                            </button>
+                        </div>
+                    `}
+
+                    ${selectedPlan ? `
+                        <!-- MTN Payment Instructions -->
+                        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 mb-8">
+                            <div class="flex items-center mb-4">
+                                <div class="text-4xl mr-4">📱</div>
+                                <div>
+                                    <h3 class="text-xl text-gray-800 dark:text-gray-200">MTN Mobile Money Payment</h3>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400">Follow these steps carefully</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div class="bg-yellow-50 dark:bg-yellow-900 rounded-lg p-4 border-l-4 border-yellow-500">
+                                    <p class="text-sm text-gray-700 dark:text-gray-300 mb-1">⚠️ Important: MTN Mobile Money Only</p>
+                                    <p class="text-xs text-gray-600 dark:text-gray-400">This platform accepts MTN Mobile Money payments only</p>
+                                </div>
+
+                                <div class="bg-green-50 dark:bg-green-900 rounded-lg p-6">
+                                    <h4 class="text-lg text-gray-800 dark:text-gray-200 mb-4">Step-by-Step Instructions:</h4>
+                                    <ol class="space-y-3 text-sm sm:text-base text-gray-700 dark:text-gray-300">
+                                        <li class="flex items-start">
+                                            <span class="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0 text-sm">1</span>
+                                            <div>
+                                                <p class="mb-1">Open your MTN Mobile Money menu (dial *126#)</p>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0 text-sm">2</span>
+                                            <div>
+                                                <p class="mb-1">Select "Transfer Money"</p>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0 text-sm">3</span>
+                                            <div>
+                                                <p class="mb-1">Enter recipient number: <strong class="text-primary text-lg">${PAYMENT_NUMBER}</strong></p>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0 text-sm">4</span>
+                                            <div>
+                                                <p class="mb-1">Enter amount: <strong class="text-primary text-lg">${formatCurrency(selectedPlan.amount)}</strong></p>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0 text-sm">5</span>
+                                            <div>
+                                                <p class="mb-1">Enter your PIN and confirm</p>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0 text-sm">6</span>
+                                            <div>
+                                                <p class="mb-1">You will receive an SMS with your <strong>Transaction ID</strong></p>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0 text-sm">7</span>
+                                            <div>
+                                                <p class="mb-1">Copy the Transaction ID and enter it below</p>
+                                            </div>
+                                        </li>
+                                    </ol>
+                                </div>
+
+                                <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-6 text-center">
+                                    <p class="text-sm text-gray-700 dark:text-gray-300 mb-3">Payment Details</p>
+                                    <div class="bg-white dark:bg-gray-800 rounded-lg p-4 mb-2">
+                                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">MTN Number</p>
+                                        <p class="text-3xl text-primary font-mono">${PAYMENT_NUMBER}</p>
+                                    </div>
+                                    <div class="bg-white dark:bg-gray-800 rounded-lg p-4">
+                                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Amount to Send</p>
+                                        <p class="text-3xl text-green-600">${formatCurrency(selectedPlan.amount)}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Confirmation Form -->
+                        <form onsubmit="handleInvestment(event)" class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6">
+                            <input type="hidden" name="plan" value="${selectedPlanIndex}">
+
+                            <h3 class="text-xl text-gray-800 dark:text-gray-200 mb-6">Confirm Your Payment</h3>
+
+                            <div class="mb-6">
+                                <label class="block text-gray-700 dark:text-gray-300 mb-2">
+                                    MTN Transaction ID <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" id="paymentId" required placeholder="e.g., MP240125XXXX or 1234567890"
+                                    class="w-full px-4 py-3 text-lg border-2 border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary dark:bg-gray-700 dark:text-gray-200">
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">
+                                    ℹ️ You will receive this ID via SMS after completing the MTN transfer
+                                </p>
+                            </div>
+
+                            <div class="mb-6">
+                                <label class="block text-gray-700 dark:text-gray-300 mb-2">
+                                    Upload Payment Screenshot (Optional)
+                                </label>
+                                <input type="file" id="paymentScreenshot" accept="image/*"
+                                    class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200">
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">
+                                    Upload MTN confirmation SMS screenshot for faster verification
+                                </p>
+                            </div>
+
+                            <div class="bg-green-50 dark:bg-green-900 rounded-lg p-4 mb-6">
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="confirmPayment" required class="mr-3 w-5 h-5">
+                                    <label for="confirmPayment" class="text-sm text-gray-700 dark:text-gray-300">
+                                        I confirm that I have sent <strong>${formatCurrency(selectedPlan.amount)}</strong> via MTN Mobile Money to <strong>${PAYMENT_NUMBER}</strong>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full px-6 py-4 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-lg shadow-lg transition-all">
+                                ✅ Submit & Activate Investment
+                            </button>
+
+                            <p class="text-center text-sm text-gray-500 dark:text-gray-400 mt-4">
+                                Your investment will be activated immediately after submission
+                            </p>
+                        </form>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderWithdraw() {
+            const user = STATE.currentUser;
+            const earnings = calculateEarnings(user);
+            const totalBalance = earnings + (user.welcomeBonus || 0) + (user.referralEarnings || 0) - (user.totalWithdrawn || 0);
+            const canWithdraw = isWithdrawalTime();
+            const hasInvestment = hasActiveInvestment(user);
+
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <div class="max-w-2xl mx-auto px-4 py-8">
+                    <h1 class="text-2xl sm:text-3xl mb-8 text-gray-800 dark:text-gray-200">Withdraw Funds</h1>
+
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+                        <div class="text-center mb-6">
+                            <div class="text-gray-600 dark:text-gray-400 mb-2">Available Balance</div>
+                            <div class="text-3xl sm:text-4xl text-primary">${formatCurrency(totalBalance)}</div>
+                        </div>
+
+                        <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-4 mb-6">
+                            <h3 class="text-base sm:text-lg mb-2 text-gray-800 dark:text-gray-200">Withdrawal Schedule</h3>
+                            <p class="text-sm sm:text-base text-gray-700 dark:text-gray-300">
+                                Withdrawals are available on <span class="text-primary">Monday to Saturday</span><br>
+                                Between <span class="text-primary">7:00 AM - 9:00 AM</span><br>
+                                Minimum withdrawal: <span class="text-primary">${formatCurrency(MIN_WITHDRAWAL)}</span>
+                            </p>
+                        </div>
+
+                        ${!hasMinInvestment ? `
+                            <div class="bg-yellow-50 dark:bg-yellow-900 rounded-lg p-6 text-center mb-6">
+                                <div class="text-4xl mb-4">⚠️</div>
+                                <p class="text-base sm:text-lg text-gray-700 dark:text-gray-300 mb-4">
+                                    You must purchase a minimum plan of ${formatCurrency(MIN_INVESTMENT_FOR_WITHDRAWAL)} before you can withdraw your welcome bonus of ${formatCurrency(WELCOME_BONUS)}.
+                                </p>
+                                <button onclick="navigateTo('invest')" class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary text-base">
+                                    Purchase Plan (${formatCurrency(MIN_INVESTMENT_FOR_WITHDRAWAL)} or above)
+                                </button>
+                            </div>
+                        ` : canWithdraw ? `
+                            <form onsubmit="handleWithdrawal(event)" class="space-y-6">
+                                <div>
+                                    <label class="block text-gray-700 dark:text-gray-300 mb-2">Withdrawal Amount</label>
+                                    <input type="number" id="withdrawAmount" required min="${MIN_WITHDRAWAL}" max="${totalBalance}" step="1000"
+                                        class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200">
+                                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Minimum: ${formatCurrency(MIN_WITHDRAWAL)}</p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-gray-700 dark:text-gray-300 mb-2">Phone Number (Mobile Money)</label>
+                                    <input type="tel" id="withdrawPhone" required pattern="[0-9]{9}" value="${user.phone}"
+                                        class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200">
+                                </div>
+
+                                <button type="submit" class="w-full px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary text-base">
+                                    Request Withdrawal
+                                </button>
+                            </form>
+                        ` : `
+                            <div class="bg-yellow-50 dark:bg-yellow-900 rounded-lg p-6 text-center">
+                                <div class="text-4xl mb-4">⏰</div>
+                                <p class="text-base sm:text-lg text-gray-700 dark:text-gray-300">
+                                    Withdrawals are currently closed.<br>
+                                    Please come back Monday - Saturday between 7:00 AM - 9:00 AM.
+                                </p>
+                            </div>
+                        `}
+                    </div>
+
+                    ${user.withdrawals && user.withdrawals.length > 0 ? `
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+                            <h3 class="text-xl sm:text-2xl mb-4 text-gray-800 dark:text-gray-200">Withdrawal History</h3>
+                            <div class="space-y-3">
+                                ${user.withdrawals.map(w => `
+                                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                                        <div class="flex justify-between items-center">
+                                            <div>
+                                                <div class="text-base sm:text-lg text-gray-800 dark:text-gray-200">${formatCurrency(w.amount)}</div>
+                                                <div class="text-xs sm:text-sm text-gray-600 dark:text-gray-400">${new Date(w.date).toLocaleString()}</div>
+                                            </div>
+                                            <span class="px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
+                                                w.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                                w.status === 'completed' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                                                'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                                            }">
+                                                ${w.status}
+                                            </span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Withdrawal Support Section -->
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6">
+                        <h3 class="text-xl text-gray-800 dark:text-gray-200 mb-4 font-bold">🆘 Withdrawal Support</h3>
+                        <p class="text-gray-600 dark:text-gray-400 mb-6">Having trouble with your withdrawal? Submit a support request below.</p>
+
+                        <form onsubmit="handleWithdrawalSupport(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-gray-700 dark:text-gray-300 mb-2">Issue Type</label>
+                                <select id="supportIssue" required class="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    <option value="">Select an issue</option>
+                                    <option value="delayed">Withdrawal Delayed</option>
+                                    <option value="failed">Withdrawal Failed</option>
+                                    <option value="wrong_amount">Wrong Amount Received</option>
+                                    <option value="wrong_number">Wrong Phone Number</option>
+                                    <option value="not_received">Payment Not Received</option>
+                                    <option value="account_issue">Account Issue</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm text-gray-700 dark:text-gray-300 mb-2">MTN Number for Withdrawal</label>
+                                <input type="tel" id="supportPhone" placeholder="Enter your MTN number" required
+                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm text-gray-700 dark:text-gray-300 mb-2">Transaction ID (if applicable)</label>
+                                <input type="text" id="supportTransId" placeholder="Enter transaction ID"
+                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-base focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm text-gray-700 dark:text-gray-300 mb-2">Describe Your Issue</label>
+                                <textarea id="supportMessage" rows="4" required placeholder="Please describe your withdrawal issue in detail..."
+                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 text-base focus:ring-2 focus:ring-primary focus:border-transparent resize-none"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full px-6 py-4 bg-primary text-white rounded-lg hover:bg-secondary text-lg font-bold transition-all duration-300 hover:scale-105 hover:shadow-2xl active:scale-95">
+                                📩 Submit Support Request
+                            </button>
+                        </form>
+
+                        <!-- Support Tickets -->
+                        ${user.supportTickets && user.supportTickets.length > 0 ? `
+                            <div class="mt-8 border-t border-gray-200 dark:border-gray-700 pt-6">
+                                <h4 class="text-lg text-gray-800 dark:text-gray-200 mb-4 font-semibold">📋 Your Support Tickets</h4>
+                                <div class="space-y-3">
+                                    ${user.supportTickets.slice(-5).reverse().map(ticket => `
+                                        <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-700">
+                                            <div class="flex justify-between items-start mb-2">
+                                                <span class="font-semibold text-gray-800 dark:text-gray-200">${ticket.issue}</span>
+                                                <span class="px-2 py-1 rounded-full text-xs ${
+                                                    ticket.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                                                    ticket.status === 'resolved' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                                                    'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
+                                                }">${ticket.status}</span>
+                                            </div>
+                                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">${ticket.message.substring(0, 100)}${ticket.message.length > 100 ? '...' : ''}</p>
+                                            <div class="text-xs text-gray-400">Submitted: ${new Date(ticket.date).toLocaleString()}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Event handlers
+        function handleRegister(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('regName').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const refCode = document.getElementById('regRefCode').value.trim();
+
+            if (getUser(phone)) {
+                showAlert('❌ Phone number already registered! Please login instead.');
+                return;
+            }
+
+            const user = {
+                name,
+                phone,
+                referralCode: generateReferralCode(),
+                referralCount: 0,
+                referralEarnings: 0,
+                welcomeBonus: WELCOME_BONUS,
+                investments: [],
+                withdrawals: [],
+                totalWithdrawn: 0,
+                registeredDate: new Date().toISOString()
+            };
+
+            // Process referral
+            if (refCode) {
+                const users = getAllUsers();
+                const referrer = Object.values(users).find(u => u.referralCode === refCode);
+                if (referrer) {
+                    referrer.referralCount = (referrer.referralCount || 0) + 1;
+                    referrer.referralEarnings = (referrer.referralEarnings || 0) + REFERRAL_BONUS;
+                    saveUser(referrer);
+                    user.referredBy = refCode;
+                }
+            }
+
+            saveUser(user);
+            STATE.currentUser = user;
+
+            showAlert(`🎉 Registration successful! You've received a welcome bonus of ${formatCurrency(WELCOME_BONUS)}! Welcome to Diasporal Global!`, () => {
+                navigateTo('dashboard');
+            });
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+
+            const phone = document.getElementById('loginPhone').value.trim();
+            const user = getUser(phone);
+
+            if (!user) {
+                showAlert('❌ Phone number not found. Please register first.');
+                return;
+            }
+
+            STATE.currentUser = user;
+            navigateTo('dashboard');
+        }
+
+        function handleInvestment(event) {
+            event.preventDefault();
+
+            const selectedPlan = document.querySelector('input[name="plan"]:checked');
+            if (!selectedPlan) {
+                showAlert('⚠️ Please select a VIP level');
+                return;
+            }
+
+            const plan = PLANS[parseInt(selectedPlan.value)];
+            const fileInput = document.getElementById('paymentScreenshot');
+
+            if (!fileInput.files[0]) {
+                showAlert('⚠️ Please upload payment screenshot');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const investment = {
+                    amount: plan.amount,
+                    screenshot: e.target.result,
+                    startDate: new Date().toISOString(),
+                    status: 'pending'
+                };
+
+                STATE.currentUser.investments = STATE.currentUser.investments || [];
+                STATE.currentUser.investments.push(investment);
+                updateUser(STATE.currentUser.phone, STATE.currentUser);
+
+                showAlert(`✅ Investment of ${formatCurrency(plan.amount)} submitted successfully! Your payment will be verified shortly and you'll start earning ${formatCurrency(plan.daily)} daily.`, () => {
+                    navigateTo('dashboard');
+                });
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+        }
+
+        function handleWithdrawal(event) {
+            event.preventDefault();
+
+            const amount = parseInt(document.getElementById('withdrawAmount').value);
+            const phone = document.getElementById('withdrawPhone').value.trim();
+
+            const user = STATE.currentUser;
+            const earnings = calculateEarnings(user);
+            const totalBalance = earnings + (user.welcomeBonus || 0) + (user.referralEarnings || 0) - (user.totalWithdrawn || 0);
+
+            if (amount > totalBalance) {
+                showAlert('❌ Insufficient balance. Your available balance is ' + formatCurrency(totalBalance));
+                return;
+            }
+
+            if (amount < MIN_WITHDRAWAL) {
+                showAlert('❌ Minimum withdrawal amount is ' + formatCurrency(MIN_WITHDRAWAL));
+                return;
+            }
+
+            if (!hasMinimumInvestment(user)) {
+                showAlert('⚠️ You must have an active VIP level of at least ' + formatCurrency(MIN_INVESTMENT_FOR_WITHDRAWAL) + ' before you can withdraw.');
+                return;
+            }
+
+            const withdrawal = {
+                amount,
+                phone,
+                date: new Date().toISOString(),
+                status: 'pending'
+            };
+
+            user.withdrawals = user.withdrawals || [];
+            user.withdrawals.push(withdrawal);
+            user.totalWithdrawn = (user.totalWithdrawn || 0) + amount;
+            updateUser(user.phone, user);
+
+            showAlert(`✅ Withdrawal request of ${formatCurrency(amount)} submitted successfully! Funds will be sent to ${phone} shortly.`, () => {
+                navigateTo('dashboard');
+            });
+        }
+
+        function handleWithdrawalSupport(event) {
+            event.preventDefault();
+
+            const issue = document.getElementById('supportIssue').value;
+            const phone = document.getElementById('supportPhone').value.trim();
+            const transId = document.getElementById('supportTransId').value.trim();
+            const message = document.getElementById('supportMessage').value.trim();
+
+            const issueLabels = {
+                'delayed': 'Withdrawal Delayed',
+                'failed': 'Withdrawal Failed',
+                'wrong_amount': 'Wrong Amount Received',
+                'wrong_number': 'Wrong Phone Number',
+                'not_received': 'Payment Not Received',
+                'account_issue': 'Account Issue',
+                'other': 'Other Issue'
+            };
+
+            const ticket = {
+                id: 'TKT' + Date.now(),
+                issue: issueLabels[issue] || issue,
+                phone,
+                transId,
+                message,
+                date: new Date().toISOString(),
+                status: 'pending'
+            };
+
+            const user = STATE.currentUser;
+            user.supportTickets = user.supportTickets || [];
+            user.supportTickets.push(ticket);
+            updateUser(user.phone, user);
+
+            showAlert(`✅ Support ticket submitted successfully!\n\nTicket ID: ${ticket.id}\n\nOur team will review your request and get back to you within 24-48 hours.`, () => {
+                navigateTo('withdraw');
+            });
+        }
+
+        function renderSupport() {
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <div class="max-w-4xl mx-auto px-4 py-8">
+                    <h1 class="text-2xl sm:text-3xl mb-8 text-gray-800 dark:text-gray-200">📞 Customer Support</h1>
+
+                    <!-- Announcements -->
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-700 text-white rounded-lg p-6 mb-8">
+                        <h3 class="text-xl sm:text-2xl mb-4">📢 Latest Announcements</h3>
+                        <div class="space-y-4">
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <p class="text-sm opacity-90 mb-1">${new Date().toLocaleDateString()}</p>
+                                <p class="text-base">Welcome to Diasporal Global! We now accept investors from both Cameroon and Nigeria. Get ${formatCurrency(WELCOME_BONUS)} welcome bonus when you register!</p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <p class="text-sm opacity-90 mb-1">Important Notice</p>
+                                <p class="text-base">Withdrawal days: Monday to Saturday, 7:00 AM - 9:00 AM. Minimum VIP level of ${formatCurrency(MIN_INVESTMENT_FOR_WITHDRAWAL)} required to withdraw welcome bonus.</p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <p class="text-sm opacity-90 mb-1">Payment Information</p>
+                                <p class="text-base">All payments should be sent to: ${PAYMENT_NUMBER}. Make sure to save your transaction ID!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Support -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+                        <h3 class="text-xl sm:text-2xl mb-4 text-gray-800 dark:text-gray-200">💬 Contact Us</h3>
+                        <form onsubmit="handleSupportMessage(event)" class="space-y-6">
+                            <div>
+                                <label class="block text-gray-700 dark:text-gray-300 mb-2">Subject</label>
+                                <select id="supportSubject" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200">
+                                    <option value="">Select a topic</option>
+                                    <option value="payment">Payment Issues</option>
+                                    <option value="withdrawal">Withdrawal Issues</option>
+                                    <option value="account">Account Issues</option>
+                                    <option value="technical">Technical Problems</option>
+                                    <option value="general">General Inquiry</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-700 dark:text-gray-300 mb-2">Your Message</label>
+                                <textarea id="supportMessage" required rows="5" placeholder="Describe your issue or question..."
+                                    class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary dark:bg-gray-700 dark:text-gray-200"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary text-base">
+                                📤 Send Message
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- FAQ Section -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl sm:text-2xl mb-6 text-gray-800 dark:text-gray-200">❓ Frequently Asked Questions</h3>
+
+                        <div class="space-y-4">
+                            <div class="border-b border-gray-200 dark:border-gray-700 pb-4">
+                                <h4 class="text-lg text-gray-800 dark:text-gray-200 mb-2">How do I start investing?</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Click on any VIP level, make payment to ${PAYMENT_NUMBER}, and enter your transaction ID. Your investment will be activated immediately!</p>
+                            </div>
+
+                            <div class="border-b border-gray-200 dark:border-gray-700 pb-4">
+                                <h4 class="text-lg text-gray-800 dark:text-gray-200 mb-2">When can I withdraw my money?</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Withdrawals are available Monday to Saturday between 7:00 AM - 9:00 AM. You need a minimum VIP level of ${formatCurrency(MIN_INVESTMENT_FOR_WITHDRAWAL)} to withdraw your welcome bonus.</p>
+                            </div>
+
+                            <div class="border-b border-gray-200 dark:border-gray-700 pb-4">
+                                <h4 class="text-lg text-gray-800 dark:text-gray-200 mb-2">How do I earn from referrals?</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Share your invite link from your dashboard. You'll earn ${formatCurrency(REFERRAL_BONUS)} for each friend who registers!</p>
+                            </div>
+
+                            <div class="border-b border-gray-200 dark:border-gray-700 pb-4">
+                                <h4 class="text-lg text-gray-800 dark:text-gray-200 mb-2">Is this platform safe?</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Yes! Diasporal Global is officially registered and committed to serving investors for 10 years (2024-2034). We have over 2,847+ active investors.</p>
+                            </div>
+
+                            <div class="pb-4">
+                                <h4 class="text-lg text-gray-800 dark:text-gray-200 mb-2">Can Nigerians join?</h4>
+                                <p class="text-gray-600 dark:text-gray-400">Yes! We now accept investors from both Cameroon and Nigeria. Everyone gets ${formatCurrency(WELCOME_BONUS)} welcome bonus!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Info -->
+                    <div class="mt-8 bg-blue-50 dark:bg-blue-900 rounded-lg p-6 text-center">
+                        <h3 class="text-xl text-gray-800 dark:text-gray-200 mb-4">📱 Direct Contact</h3>
+                        <p class="text-gray-700 dark:text-gray-300 mb-2">WhatsApp: ${PAYMENT_NUMBER}</p>
+                        <p class="text-gray-700 dark:text-gray-300 mb-2">Payment Number: ${PAYMENT_NUMBER}</p>
+                        <p class="text-gray-600 dark:text-gray-400 text-sm">Available 24/7 for support</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSupportMessage(event) {
+            event.preventDefault();
+
+            const subject = document.getElementById('supportSubject').value;
+            const message = document.getElementById('supportMessage').value.trim();
+
+            if (!subject || !message) {
+                showAlert('⚠️ Please fill in all fields');
+                return;
+            }
+
+            // In a real application, this would send to a backend
+            showAlert('✅ Your message has been sent successfully!\n\nOur support team will respond within 24 hours.\n\nFor urgent matters, contact us directly on WhatsApp: ' + PAYMENT_NUMBER, () => {
+                navigateTo('dashboard');
+            });
+        }
+
+        // Crypto Page
+        function renderCrypto() {
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                    <h1 class="text-2xl sm:text-3xl mb-4 text-gray-800 dark:text-gray-200">📊 Crypto Market Updates</h1>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8 text-center">Stay updated with the latest cryptocurrency trends and learn how the market works</p>
+
+                    <!-- Market Overview -->
+                    <div class="bg-gradient-to-r from-green-600 to-green-800 text-white rounded-xl shadow-xl p-6 mb-8">
+                        <h2 class="text-xl font-bold mb-4 text-center">🌍 Global Crypto Market Overview</h2>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <div class="text-2xl mb-1">$2.8T</div>
+                                <div class="text-sm opacity-80">Total Market Cap</div>
+                            </div>
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <div class="text-2xl mb-1 text-green-300">+2.4%</div>
+                                <div class="text-sm opacity-80">24h Change</div>
+                            </div>
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <div class="text-2xl mb-1">$98B</div>
+                                <div class="text-sm opacity-80">24h Volume</div>
+                            </div>
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <div class="text-2xl mb-1">52.1%</div>
+                                <div class="text-sm opacity-80">BTC Dominance</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Crypto Prices -->
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 mb-8">
+                        <h3 class="text-xl text-gray-800 dark:text-gray-200 mb-6 font-bold">💹 Live Cryptocurrency Prices</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:shadow-lg transition-all">
+                                <div class="flex items-center gap-4">
+                                    <span class="text-3xl">₿</span>
+                                    <div>
+                                        <div class="font-bold text-gray-800 dark:text-gray-200">Bitcoin (BTC)</div>
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">The original cryptocurrency</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-gray-800 dark:text-gray-200">$67,245.00</div>
+                                    <div class="text-green-500 text-sm">+3.2%</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:shadow-lg transition-all">
+                                <div class="flex items-center gap-4">
+                                    <span class="text-3xl">Ξ</span>
+                                    <div>
+                                        <div class="font-bold text-gray-800 dark:text-gray-200">Ethereum (ETH)</div>
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">Smart contract platform</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-gray-800 dark:text-gray-200">$3,456.78</div>
+                                    <div class="text-green-500 text-sm">+1.8%</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:shadow-lg transition-all">
+                                <div class="flex items-center gap-4">
+                                    <span class="text-3xl">🔵</span>
+                                    <div>
+                                        <div class="font-bold text-gray-800 dark:text-gray-200">Binance Coin (BNB)</div>
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">Exchange utility token</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-gray-800 dark:text-gray-200">$584.32</div>
+                                    <div class="text-red-500 text-sm">-0.5%</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:shadow-lg transition-all">
+                                <div class="flex items-center gap-4">
+                                    <span class="text-3xl">🟢</span>
+                                    <div>
+                                        <div class="font-bold text-gray-800 dark:text-gray-200">Tether (USDT)</div>
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">Stablecoin pegged to USD</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-gray-800 dark:text-gray-200">$1.00</div>
+                                    <div class="text-gray-500 text-sm">0.0%</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:shadow-lg transition-all">
+                                <div class="flex items-center gap-4">
+                                    <span class="text-3xl">◎</span>
+                                    <div>
+                                        <div class="font-bold text-gray-800 dark:text-gray-200">Solana (SOL)</div>
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">High-performance blockchain</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-gray-800 dark:text-gray-200">$142.56</div>
+                                    <div class="text-green-500 text-sm">+5.4%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- How Crypto Market Works -->
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 mb-8">
+                        <h3 class="text-xl text-gray-800 dark:text-gray-200 mb-6 font-bold">📚 How The Crypto Market Works</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-green-50 dark:bg-green-900 rounded-lg p-5">
+                                <div class="text-3xl mb-3">🔗</div>
+                                <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-2">Blockchain Technology</h4>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Cryptocurrencies run on blockchain - a decentralized digital ledger that records all transactions across thousands of computers, making it secure and transparent.</p>
+                            </div>
+                            <div class="bg-blue-50 dark:bg-blue-900 rounded-lg p-5">
+                                <div class="text-3xl mb-3">📈</div>
+                                <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-2">Supply & Demand</h4>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Crypto prices are determined by supply and demand. Limited supply (like Bitcoin's 21 million cap) combined with high demand drives prices up.</p>
+                            </div>
+                            <div class="bg-yellow-50 dark:bg-yellow-900 rounded-lg p-5">
+                                <div class="text-3xl mb-3">💼</div>
+                                <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-2">Trading & Exchanges</h4>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Cryptocurrencies are bought and sold on exchanges like Binance, Coinbase. The market operates 24/7, unlike traditional stock markets.</p>
+                            </div>
+                            <div class="bg-purple-50 dark:bg-purple-900 rounded-lg p-5">
+                                <div class="text-3xl mb-3">🔐</div>
+                                <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-2">Wallets & Security</h4>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Crypto is stored in digital wallets with private keys. Hot wallets are online, cold wallets are offline devices for maximum security.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Market Tips -->
+                    <div class="bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-xl shadow-xl p-6 mb-8">
+                        <h3 class="text-xl font-bold mb-4">💡 Crypto Investment Tips</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <div class="text-2xl mb-2">🎯</div>
+                                <h4 class="font-bold mb-1">Do Your Research</h4>
+                                <p class="text-sm opacity-90">Always research a cryptocurrency before investing. Understand the project, team, and use case.</p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <div class="text-2xl mb-2">📊</div>
+                                <h4 class="font-bold mb-1">Diversify Portfolio</h4>
+                                <p class="text-sm opacity-90">Don't put all your money in one crypto. Spread investments across different assets.</p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 rounded-lg p-4">
+                                <div class="text-2xl mb-2">⏰</div>
+                                <h4 class="font-bold mb-1">Long-Term Thinking</h4>
+                                <p class="text-sm opacity-90">Crypto is volatile. Think long-term and don't panic sell during market dips.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Latest News -->
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6">
+                        <h3 class="text-xl text-gray-800 dark:text-gray-200 mb-6 font-bold">📰 Latest Crypto News</h3>
+                        <div class="space-y-4">
+                            <div class="border-l-4 border-green-500 pl-4 py-2">
+                                <div class="font-bold text-gray-800 dark:text-gray-200">Bitcoin Reaches New All-Time High</div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Bitcoin continues its bullish trend, reaching new heights as institutional adoption grows.</p>
+                                <div class="text-xs text-gray-400 mt-1">2 hours ago</div>
+                            </div>
+                            <div class="border-l-4 border-blue-500 pl-4 py-2">
+                                <div class="font-bold text-gray-800 dark:text-gray-200">Ethereum 2.0 Upgrade Successful</div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">The latest Ethereum upgrade improves scalability and reduces gas fees significantly.</p>
+                                <div class="text-xs text-gray-400 mt-1">5 hours ago</div>
+                            </div>
+                            <div class="border-l-4 border-yellow-500 pl-4 py-2">
+                                <div class="font-bold text-gray-800 dark:text-gray-200">Major Banks Embrace Cryptocurrency</div>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Several major global banks announce plans to offer crypto custody services to clients.</p>
+                                <div class="text-xs text-gray-400 mt-1">1 day ago</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Cash Flow Page
+        function renderCashFlow() {
+            const user = STATE.currentUser;
+            const earnings = calculateEarnings(user);
+
+            // Build transaction history
+            const transactions = [];
+
+            // Welcome Bonus
+            if (user.welcomeBonus) {
+                transactions.push({
+                    type: 'credit',
+                    category: 'Welcome Bonus',
+                    amount: user.welcomeBonus,
+                    date: user.registeredDate,
+                    description: 'Registration welcome bonus'
+                });
+            }
+
+            // Investments
+            if (user.investments) {
+                user.investments.forEach(inv => {
+                    transactions.push({
+                        type: 'debit',
+                        category: 'Investment',
+                        amount: inv.amount,
+                        date: inv.startDate,
+                        description: `Investment of ${formatCurrency(inv.amount)}`,
+                        status: inv.status
+                    });
+                });
+            }
+
+            // Daily Bonus
+            if (user.dailyBonusEarnings) {
+                transactions.push({
+                    type: 'credit',
+                    category: 'Daily Bonus',
+                    amount: user.dailyBonusEarnings,
+                    date: user.lastDailyBonus || new Date().toISOString(),
+                    description: 'Daily bonus earnings'
+                });
+            }
+
+            // Referral Earnings
+            if (user.referralEarnings) {
+                transactions.push({
+                    type: 'credit',
+                    category: 'Referral Bonus',
+                    amount: user.referralEarnings,
+                    date: new Date().toISOString(),
+                    description: `${user.referralCount} referrals`
+                });
+            }
+
+            // Game Winnings/Losses
+            if (user.gameHistory) {
+                user.gameHistory.forEach(game => {
+                    transactions.push({
+                        type: game.won ? 'credit' : 'debit',
+                        category: game.won ? 'Game Win' : 'Game Loss',
+                        amount: GAME_BET_AMOUNT,
+                        date: game.date,
+                        description: game.name
+                    });
+                });
+            }
+
+            // Withdrawals
+            if (user.withdrawals) {
+                user.withdrawals.forEach(w => {
+                    transactions.push({
+                        type: 'debit',
+                        category: 'Withdrawal',
+                        amount: w.amount,
+                        date: w.date,
+                        description: `Withdrawal to ${w.phone}`,
+                        status: w.status
+                    });
+                });
+            }
+
+            // Sort by date (newest first)
+            transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const totalCredits = transactions.filter(t => t.type === 'credit').reduce((sum, t) => sum + t.amount, 0);
+            const totalDebits = transactions.filter(t => t.type === 'debit').reduce((sum, t) => sum + t.amount, 0);
+            const netFlow = totalCredits - totalDebits;
+
+            const content = document.getElementById('mainContent');
+            content.innerHTML = `
+                <div class="max-w-6xl mx-auto px-4 py-8">
+                    <h1 class="text-2xl sm:text-3xl mb-8 text-gray-800 dark:text-gray-200">📊 Cash Flow Statement</h1>
+
+                    <!-- Summary Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-green-50 dark:bg-green-900 rounded-xl shadow-xl p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-gray-600 dark:text-gray-400">Total Credits</span>
+                                <span class="text-2xl">💰</span>
+                            </div>
+                            <div class="text-3xl text-green-600 dark:text-green-400">${formatCurrency(totalCredits)}</div>
+                            <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">Money In</div>
+                        </div>
+
+                        <div class="bg-red-50 dark:bg-red-900 rounded-xl shadow-xl p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-gray-600 dark:text-gray-400">Total Debits</span>
+                                <span class="text-2xl">💸</span>
+                            </div>
+                            <div class="text-3xl text-red-600 dark:text-red-400">${formatCurrency(totalDebits)}</div>
+                            <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">Money Out</div>
+                        </div>
+
+                        <div class="bg-blue-50 dark:bg-blue-900 rounded-xl shadow-xl p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-gray-600 dark:text-gray-400">Net Flow</span>
+                                <span class="text-2xl">📈</span>
+                            </div>
+                            <div class="text-3xl ${netFlow >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}">${formatCurrency(netFlow)}</div>
+                            <div class="text-sm text-gray-500 dark:text-gray-400 mt-1">Balance</div>
+                        </div>
+                    </div>
+
+                    <!-- Transaction History -->
+                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6">
+                        <h3 class="text-xl text-gray-800 dark:text-gray-200 mb-6">Transaction History</h3>
+
+                        ${transactions.length > 0 ? `
+                            <div class="space-y-3">
+                                ${transactions.map(trans => `
+                                    <div class="flex items-center justify-between p-4 rounded-lg ${trans.type === 'credit' ? 'bg-green-50 dark:bg-green-900' : 'bg-red-50 dark:bg-red-900'} border ${trans.type === 'credit' ? 'border-green-200 dark:border-green-700' : 'border-red-200 dark:border-red-700'}">
+                                        <div class="flex items-start flex-1">
+                                            <div class="mr-4 text-2xl">
+                                                ${trans.category === 'Welcome Bonus' ? '🎉' :
+                                                  trans.category === 'Investment' ? '💰' :
+                                                  trans.category === 'Daily Bonus' ? '🎁' :
+                                                  trans.category === 'Referral Bonus' ? '👥' :
+                                                  trans.category === 'Game Win' ? '🎮' :
+                                                  trans.category === 'Game Loss' ? '🎲' :
+                                                  trans.category === 'Withdrawal' ? '💵' : '💸'}
+                                            </div>
+                                            <div class="flex-1">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="text-gray-800 dark:text-gray-200">${trans.category}</span>
+                                                    ${trans.status ? `
+                                                        <span class="px-2 py-1 rounded-full text-xs ${
+                                                            trans.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-200' :
+                                                            trans.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-200' :
+                                                            'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                                                        }">
+                                                            ${trans.status}
+                                                        </span>
+                                                    ` : ''}
+                                                </div>
+                                                <div class="text-sm text-gray-600 dark:text-gray-400">${trans.description}</div>
+                                                <div class="text-xs text-gray-500 dark:text-gray-500 mt-1">${new Date(trans.date).toLocaleString()}</div>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-xl ${trans.type === 'credit' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}">
+                                                ${trans.type === 'credit' ? '+' : '-'}${formatCurrency(trans.amount)}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : `
+                            <div class="text-center py-12">
+                                <div class="text-6xl mb-4">📊</div>
+                                <p class="text-gray-600 dark:text-gray-400 mb-4">No transactions yet</p>
+                                <button onclick="navigateTo('invest')" class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-secondary">
+                                    Start Investing
+                                </button>
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- Export Option -->
+                    <div class="mt-8 text-center">
+                        <button onclick="exportCashFlow()" class="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 text-base">
+                            📥 Export Statement
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function exportCashFlow() {
+            showAlert('📊 Cash flow export feature coming soon!\n\nYou will be able to download your transaction history as PDF or Excel.');
+        }
+
+        function showAlert(message, onClose) {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4';
+            modal.innerHTML = `
+                <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-md w-full">
+                    <p class="text-gray-700 dark:text-gray-300 mb-4 text-sm sm:text-base whitespace-pre-line">${message}</p>
+                    <div class="flex justify-end">
+                        <button id="closeAlertBtn" class="px-6 py-2 bg-primary text-white hover:bg-secondary rounded-lg text-base">
+                            OK
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            const closeBtn = modal.querySelector('#closeAlertBtn');
+            closeBtn.onclick = function() {
+                modal.remove();
+                if (onClose) {
+                    onClose();
+                }
+            };
+        }
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', () => {
+            navigateTo('home');
+        });
+    </script>
+</body>
+</html>
